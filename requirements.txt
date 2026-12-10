@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+python-dotenv
+requests
+sentence-transformers
+langchain-core
+langchain-community
+langchain-text-splitters
+langchain-chroma
+langchain-groq
