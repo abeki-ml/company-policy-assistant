@@ -89,7 +89,7 @@ This sends all 15 questions in `data/test_questions.csv` to `POST /ask` and writ
 ## Known limitations and possible improvements
 
 - **Multi-document questions.** Retrieval embeds the whole question once, so when a question has two parts about different policies, the closer policy can fill the top results and the second one is missed (Q11). Splitting the question into sub-questions and retrieving for each, or following cross-references such as "claimed under the Expense Reimbursement Policy (FIN-01)", would help.
-- **Yes/no verdicts on conditional rules.** The model sometimes gives a flat "No" when the policy says "only with approval" (Q10). A prompt rule asking it to state conditions instead of a bare yes/no would help.
+- **Answers can vary between runs.** In an earlier run, Q10 opened with a flat "No" although the policy says Compliance decides whether a gift above NGN 15,000 may be kept; in the final run it answered correctly. Even at temperature 0 the wording can change between runs. A prompt rule asking the model to state conditions instead of a bare yes/no, and running the evaluation several times, would help.
 - **Similarity-only retrieval.** A question worded very differently from the policy text can miss the right chunk. Adding keyword search (hybrid search) would make retrieval more robust.
 - **Strict quote check.** Citations that do not match the source word for word are dropped, which prevents unsupported answers but can turn a correct answer into a refusal if the model paraphrases its quote.
 - **Rate limits.** On the Groq free plan (8,000 tokens per minute), many questions within one minute can hit the limit; the service then returns a `500` error after its retries.
@@ -100,16 +100,15 @@ Final run of `evaluate.py` on all 15 test questions (details and notes in `resul
 
 | Outcome | Count |
 |---|---|
-| Correct answers (`correct`) | 10 |
+| Correct answers (`correct`) | 11 |
 | Correct refusals (`correct_refusal`) | 3 |
-| Failures | 2 (both `partially_correct`) |
+| Failures | 1 (`partially_correct`) |
 | **Total** | **15** |
 
 All three questions not covered by the documents (pension, dogs, stock options) were correctly refused, and there were no invented answers (`missed_refusal`) or wrong refusals.
 
 **Failures:**
 
-- **Q10 (`partially_correct`):** the answer opens with "No", but the policy does not forbid keeping the gift. Gifts above NGN 15,000 must be declared to Compliance within 5 working days, and Compliance decides whether it may be kept. The details and citation were correct; only the opening verdict was wrong.
 - **Q11 (`partially_correct`):** the hotel-limit part was correct (NGN 80,000 per night), but the answer said the policy does not specify who approves the claim. Expense policy section 3 requires line manager and Finance approval for items above NGN 50,000. This is a two-document question: the travel policy matched the question best and the expense approvals section was not used.
 
 An earlier run returned a `500` error for Q15 because the evaluation sent questions too fast for the Groq free plan rate limit. The service correctly returned an error rather than a fake refusal. Adding a pause between questions in `evaluate.py` and one more model retry fixed it.
